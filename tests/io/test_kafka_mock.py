@@ -177,6 +177,21 @@ def test_read_kafka_rejects_offset_topic_key_mismatch(kwargs: dict, match: str) 
         )
 
 
+@pytest.mark.parametrize(
+    ("bound", "expected_ms"),
+    [
+        ("1970-01-01T00:00:01.001Z", 1001),
+        (datetime(1970, 1, 1, 0, 0, 1, 1000, tzinfo=timezone.utc), 1001),
+        ("1970-01-01T08:00:01.001+08:00", 1001),
+        ("1969-12-31T23:59:59.998500Z", -1),
+    ],
+)
+def test_normalize_bound_timestamp_ms(bound: object, expected_ms: int) -> None:
+    from daft.io._kafka import _normalize_bound
+
+    assert _normalize_bound(bound, ["topic-a"]) == ("timestamp_ms", expected_ms, None)
+
+
 def test_to_timestamp_ms_rejects_unsupported_type() -> None:
     from daft.io._kafka import _to_timestamp_ms
 

@@ -64,7 +64,11 @@ def _to_timestamp_ms(value: object) -> int:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
 
-    return int(dt.timestamp() * 1000)
+    # Floating-point seconds can move an exact millisecond into the previous one.
+    delta = dt - datetime(1970, 1, 1, tzinfo=timezone.utc)
+    total_us = (delta.days * 86_400 + delta.seconds) * 1_000_000 + delta.microseconds
+    # Preserve truncation toward zero for timestamps before the epoch.
+    return total_us // 1000 if total_us >= 0 else -((-total_us) // 1000)
 
 
 def _normalize_bound(
